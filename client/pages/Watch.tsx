@@ -1,4 +1,3 @@
-import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 import {
@@ -181,7 +180,6 @@ export default function Watch() {
                   Dub
                 </Button>
               </div>
-              <ConsumetBadge />
               <div className="ml-auto text-muted-foreground">
                 Episode {currentEpisode?.number ?? "—"} /{" "}
                 {episodes.length || "—"}
