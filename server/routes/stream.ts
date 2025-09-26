@@ -27,10 +27,9 @@ export const streamInfo: RequestHandler = async (req, res) => {
 
 export const streamWatch: RequestHandler = async (req, res) => {
   const episodeId = req.params.episodeId;
-  const server = String(req.query.server || "gogocdn");
   const provider = String(req.query.provider || "gogoanime");
   return proxyJson(
-    `${BASE}/watch/${episodeId}?server=${server}&provider=${provider}`,
+    `${BASE}/watch/${episodeId}?provider=${provider}`,
     res,
   );
 };
@@ -49,9 +48,8 @@ export const gogoInfo: RequestHandler = async (req, res) => {
 
 export const gogoWatch: RequestHandler = async (req, res) => {
   const episodeId = req.params.episodeId;
-  const server = String(req.query.server || "gogocdn");
   return proxyJson(
-    `${GOGO}/watch?episodeId=${encodeURIComponent(episodeId)}&server=${server}`,
+    `${GOGO}/watch?episodeId=${encodeURIComponent(episodeId)}`,
     res,
   );
 };
