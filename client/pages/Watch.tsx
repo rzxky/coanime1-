@@ -1,5 +1,6 @@
 import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { useParams } from "react-router-dom";
 import {
   fetchInfo,
   fetchRecommendations,
@@ -16,21 +17,12 @@ import {
   streamSearch,
   streamWatchEpisode,
   StreamEpisode,
+  nineSearch,
+  nineInfoById,
+  nineWatchEpisode,
 } from "@/lib/streamApi";
 import { VideoPlayer } from "@/components/player/VideoPlayer";
 
-
-const CONSUMET_LABEL = "Consumet" as const;
-
-function ConsumetBadge() {
-  return (
-    <div className="inline-flex rounded border p-1">
-      <Button size="sm" variant="secondary" disabled>
-        {CONSUMET_LABEL}
-      </Button>
-    </div>
-  );
-}
 
 export default function Watch() {
   const { id } = useParams();
@@ -72,36 +64,53 @@ export default function Watch() {
     enabled: !!title,
   });
 
+  const { data: search9 } = useQuery({
+    queryKey: ["stream9-search", title],
+    queryFn: () => nineSearch(title || ""),
+    enabled: !!title && !search?.length,
+  });
+
   const streamCandidate = useMemo(() => {
-    if (!search?.length) return null;
-    const withMal = search.find((s: any) => s.malId === data?.mal_id);
-    return withMal || search[0];
-  }, [search, data?.mal_id]);
+    if (search?.length) {
+      const withMal = search.find((s: any) => s.malId === data?.mal_id);
+      return withMal || search[0];
+    }
+    if (search9?.length) return search9[0];
+    return null;
+  }, [search, search9, data?.mal_id]);
 
   const { data: streamInfo } = useQuery({
-    queryKey: ["stream-info", streamCandidate?.id],
+    queryKey: ["stream-info", streamCandidate?.id, Boolean(search?.length)],
     queryFn: () => streamInfoByAnilist(String(streamCandidate!.id)),
-    enabled: !!streamCandidate?.id,
+    enabled: !!streamCandidate?.id && Boolean(search?.length),
+  });
+
+  const { data: nineInfo } = useQuery({
+    queryKey: ["stream9-info", streamCandidate?.id, Boolean(search9?.length)],
+    queryFn: () => nineInfoById(String(streamCandidate!.id)),
+    enabled: !!streamCandidate?.id && Boolean(search9?.length),
   });
 
   
   const [filter, setFilter] = useState<"sub" | "dub">("sub");
   const episodes: StreamEpisode[] = useMemo(() => {
-    const base = streamInfo?.episodes || [];
+    const base = streamInfo?.episodes?.length
+      ? streamInfo?.episodes
+      : nineInfo?.episodes || [];
     return base.filter((e) => (filter === "dub" ? e.isDub : !e.isDub));
-  }, [streamInfo?.episodes, filter]);
+  }, [streamInfo?.episodes, nineInfo?.episodes, filter]);
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const currentEpisode = episodes[currentIndex];
 
   const { data: watch } = useQuery({
-    queryKey: ["watch", currentEpisode?.id],
+    queryKey: ["watch", currentEpisode?.id, Boolean(streamInfo?.episodes?.length)],
     queryFn: async () => {
       if (!currentEpisode?.id) return { sources: [] };
-      const meta = await streamWatchEpisode(currentEpisode.id).catch(
-        () => ({ sources: [] }),
-      );
-      return meta;
+      if (streamInfo?.episodes?.length) {
+        return streamWatchEpisode(currentEpisode.id).catch(() => ({ sources: [] }));
+      }
+      return nineWatchEpisode(currentEpisode.id).catch(() => ({ sources: [] }));
     },
     enabled: !!currentEpisode?.id,
   });
