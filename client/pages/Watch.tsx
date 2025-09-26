@@ -16,12 +16,21 @@ import {
   streamSearch,
   streamWatchEpisode,
   StreamEpisode,
-  gogoSearch,
-  gogoInfoById,
-  gogoWatchEpisode,
 } from "@/lib/streamApi";
 import { VideoPlayer } from "@/components/player/VideoPlayer";
 
+
+const CONSUMET_LABEL = "Consumet" as const;
+
+function ConsumetBadge() {
+  return (
+    <div className="inline-flex rounded border p-1">
+      <Button size="sm" variant="secondary" disabled>
+        {CONSUMET_LABEL}
+      </Button>
+    </div>
+  );
+}
 
 export default function Watch() {
   const { id } = useParams();
@@ -75,30 +84,12 @@ export default function Watch() {
     enabled: !!streamCandidate?.id,
   });
 
-  // Fallback to Gogo if meta/anilist returns no episodes
-  const { data: gogoCandidates } = useQuery({
-    queryKey: ["gogo-search", title],
-    queryFn: () => gogoSearch(title || ""),
-    enabled: !!title,
-  });
-  const gogoFirst = useMemo(
-    () => (gogoCandidates && gogoCandidates[0]?.id ? gogoCandidates[0] : null),
-    [gogoCandidates],
-  );
-  const { data: gogoInfo } = useQuery({
-    queryKey: ["gogo-info", gogoFirst?.id],
-    queryFn: () => gogoInfoById(String(gogoFirst!.id)),
-    enabled: !!gogoFirst?.id && !streamInfo?.episodes?.length,
-  });
-
+  
   const [filter, setFilter] = useState<"sub" | "dub">("sub");
   const episodes: StreamEpisode[] = useMemo(() => {
-    const base =
-      (streamInfo?.episodes?.length
-        ? streamInfo?.episodes
-        : gogoInfo?.episodes) || [];
+    const base = streamInfo?.episodes || [];
     return base.filter((e) => (filter === "dub" ? e.isDub : !e.isDub));
-  }, [streamInfo?.episodes, gogoInfo?.episodes, filter]);
+  }, [streamInfo?.episodes, filter]);
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const currentEpisode = episodes[currentIndex];
@@ -107,12 +98,10 @@ export default function Watch() {
     queryKey: ["watch", currentEpisode?.id],
     queryFn: async () => {
       if (!currentEpisode?.id) return { sources: [] };
-      // Prefer meta watch; fallback to gogo
       const meta = await streamWatchEpisode(currentEpisode.id).catch(
         () => ({ sources: [] }),
       );
-      if (meta?.sources?.length) return meta;
-      return gogoWatchEpisode(currentEpisode.id);
+      return meta;
     },
     enabled: !!currentEpisode?.id,
   });
@@ -183,6 +172,7 @@ export default function Watch() {
                   Dub
                 </Button>
               </div>
+              <ConsumetBadge />
               <div className="ml-auto text-muted-foreground">
                 Episode {currentEpisode?.number ?? "—"} /{" "}
                 {episodes.length || "—"}
