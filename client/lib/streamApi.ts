@@ -59,13 +59,12 @@ export async function streamInfoByAnilist(
 
 export async function streamWatchEpisode(
   episodeId: string,
-  server = "gogocdn",
 ): Promise<{
   sources: { url: string; quality?: string }[];
   subtitles?: any[];
 }> {
   const j = await safeJson(
-    `/api/stream/watch/${encodeURIComponent(episodeId)}?server=${server}&provider=gogoanime`,
+    `/api/stream/watch/${encodeURIComponent(episodeId)}?provider=gogoanime`,
   );
   const sources = j?.sources || [];
   const subtitles = j?.subtitles || [];
@@ -90,9 +89,9 @@ export async function gogoInfoById(id: string) {
   const hasDub = episodes.some((e) => e.isDub);
   return { id: j?.id || id, title: j?.title, episodes, hasDub } as StreamInfo;
 }
-export async function gogoWatchEpisode(episodeId: string, server = "gogocdn") {
+export async function gogoWatchEpisode(episodeId: string) {
   const j = await safeJson(
-    `/api/gogo/watch/${encodeURIComponent(episodeId)}?server=${server}`,
+    `/api/gogo/watch/${encodeURIComponent(episodeId)}`,
   );
   return { sources: j?.sources || [], subtitles: j?.subtitles || [] };
 }
