@@ -21,13 +21,13 @@ export const streamSearch: RequestHandler = async (req, res) => {
 
 export const streamInfo: RequestHandler = async (req, res) => {
   const id = req.params.id;
-  const provider = String(req.query.provider || "gogoanime");
+  const provider = String(req.query.provider || "9anime");
   return proxyJson(`${BASE}/info/${id}?provider=${provider}`, res);
 };
 
 export const streamWatch: RequestHandler = async (req, res) => {
   const episodeId = req.params.episodeId;
-  const provider = String(req.query.provider || "gogoanime");
+  const provider = String(req.query.provider || "9anime");
   return proxyJson(
     `${BASE}/watch/${episodeId}?provider=${provider}`,
     res,
