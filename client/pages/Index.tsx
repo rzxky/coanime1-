@@ -118,7 +118,7 @@ export default function Index() {
             "Browse by genre",
             byGenre,
             "No anime for this genre.",
-            <div className="hidden gap-2 md:flex">
+            <div className="flex gap-2 overflow-x-auto py-1">
               {GENRES.map((g) => (
                 <Button
                   key={g.id}
@@ -136,7 +136,7 @@ export default function Index() {
             "Categories",
             byType,
             "No items.",
-            <div className="hidden gap-2 md:flex">
+            <div className="flex gap-2 overflow-x-auto py-1">
               {(["tv", "movie", "ova", "special"] as const).map((t) => (
                 <Button
                   key={t}

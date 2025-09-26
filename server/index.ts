@@ -20,6 +20,9 @@ import {
   gogoSearch,
   gogoInfo,
   gogoWatch,
+  nineSearch,
+  nineInfo,
+  nineWatch,
 } from "./routes/stream";
 
 export function createServer() {
@@ -57,6 +60,11 @@ export function createServer() {
   app.get("/api/gogo/search", gogoSearch);
   app.get("/api/gogo/info/:id", gogoInfo);
   app.get("/api/gogo/watch/:episodeId", gogoWatch);
+
+  // 9anime direct
+  app.get("/api/stream9/search", nineSearch);
+  app.get("/api/stream9/info/:id", nineInfo);
+  app.get("/api/stream9/watch/:episodeId", nineWatch);
 
   return app;
 }

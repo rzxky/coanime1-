@@ -2,6 +2,7 @@ import { RequestHandler } from "express";
 
 const BASE = "https://api.consumet.org/meta/anilist";
 const GOGO = "https://api.consumet.org/anime/gogoanime";
+const NINE = "https://api.consumet.org/anime/9anime";
 
 async function proxyJson(url: string, res: any) {
   try {
@@ -50,6 +51,26 @@ export const gogoWatch: RequestHandler = async (req, res) => {
   const episodeId = req.params.episodeId;
   return proxyJson(
     `${GOGO}/watch?episodeId=${encodeURIComponent(episodeId)}`,
+    res,
+  );
+};
+
+// 9anime direct (Consumet)
+export const nineSearch: RequestHandler = async (req, res) => {
+  const q = String(req.query.q || "").trim();
+  if (!q) return res.json({ results: [] });
+  return proxyJson(`${NINE}/${encodeURIComponent(q)}`, res);
+};
+
+export const nineInfo: RequestHandler = async (req, res) => {
+  const id = String(req.params.id);
+  return proxyJson(`${NINE}/info?id=${encodeURIComponent(id)}`, res);
+};
+
+export const nineWatch: RequestHandler = async (req, res) => {
+  const episodeId = String(req.params.episodeId);
+  return proxyJson(
+    `${NINE}/watch?episodeId=${encodeURIComponent(episodeId)}`,
     res,
   );
 };

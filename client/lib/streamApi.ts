@@ -35,6 +35,33 @@ export async function streamSearch(q: string): Promise<StreamSearchResult[]> {
   return results as StreamSearchResult[];
 }
 
+// 9anime direct helpers
+export async function nineSearch(q: string) {
+  const j = await safeJson(`/api/stream9/search?q=${encodeURIComponent(q)}`);
+  return j?.results || j?.data || [];
+}
+export async function nineInfoById(id: string | number): Promise<StreamInfo> {
+  const j = await safeJson(`/api/stream9/info/${id}`);
+  const episodes: StreamEpisode[] = (j?.episodes || j?.results || []).map(
+    (e: any) => ({
+      id: e.id || e.episodeId || String(e.number),
+      number: e.number || e.episodeNumber || e.id,
+      title: e.title,
+      isDub: e.isDub || e.language === "dub",
+    }),
+  );
+  const hasDub = episodes.some((e) => e.isDub);
+  return { id: j?.id ?? id, title: j?.title, malId: j?.malId, episodes, hasDub };
+}
+export async function nineWatchEpisode(episodeId: string) {
+  const j = await safeJson(
+    `/api/stream9/watch/${encodeURIComponent(episodeId)}`,
+  );
+  const sources = j?.sources || [];
+  const subtitles = j?.subtitles || [];
+  return { sources, subtitles };
+}
+
 export async function streamInfoByAnilist(
   id: string | number,
 ): Promise<StreamInfo> {
