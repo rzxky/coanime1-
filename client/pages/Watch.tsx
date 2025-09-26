@@ -22,7 +22,6 @@ import {
 } from "@/lib/streamApi";
 import { VideoPlayer } from "@/components/player/VideoPlayer";
 
-type ServerOption = "gogocdn" | "vidstreaming" | "streamsb";
 
 export default function Watch() {
   const { id } = useParams();
@@ -104,17 +103,16 @@ export default function Watch() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const currentEpisode = episodes[currentIndex];
 
-  const [server, setServer] = useState<ServerOption>("gogocdn");
   const { data: watch } = useQuery({
-    queryKey: ["watch", currentEpisode?.id, server],
+    queryKey: ["watch", currentEpisode?.id],
     queryFn: async () => {
       if (!currentEpisode?.id) return { sources: [] };
       // Prefer meta watch; fallback to gogo
-      const meta = await streamWatchEpisode(currentEpisode.id, server).catch(
+      const meta = await streamWatchEpisode(currentEpisode.id).catch(
         () => ({ sources: [] }),
       );
       if (meta?.sources?.length) return meta;
-      return gogoWatchEpisode(currentEpisode.id, server);
+      return gogoWatchEpisode(currentEpisode.id);
     },
     enabled: !!currentEpisode?.id,
   });
@@ -184,21 +182,6 @@ export default function Watch() {
                 >
                   Dub
                 </Button>
-              </div>
-              <div className="inline-flex rounded border p-1">
-                {(
-                  ["gogocdn", "vidstreaming", "streamsb"] as ServerOption[]
-                ).map((s) => (
-                  <Button
-                    key={s}
-                    size="sm"
-                    variant={server === s ? "secondary" : "ghost"}
-                    onClick={() => setServer(s)}
-                    className="capitalize"
-                  >
-                    {s}
-                  </Button>
-                ))}
               </div>
               <div className="ml-auto text-muted-foreground">
                 Episode {currentEpisode?.number ?? "—"} /{" "}
