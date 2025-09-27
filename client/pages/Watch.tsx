@@ -57,56 +57,64 @@ export default function Watch() {
 
   const title = data?.title || data?.titles?.[0]?.title;
 
+  const PROVIDERS = ["consumet", "other"] as const;
+  type Provider = (typeof PROVIDERS)[number];
+  const [provider, setProvider] = useState<Provider>("consumet");
+
   const { data: search } = useQuery({
     queryKey: ["stream-search", title],
     queryFn: () => streamSearch(title || ""),
-    enabled: !!title,
+    enabled: !!title && provider === "consumet",
   });
 
   const { data: search9 } = useQuery({
     queryKey: ["stream9-search", title],
     queryFn: () => nineSearch(title || ""),
-    enabled: !!title && !search?.length,
+    enabled: !!title && provider === "other",
   });
 
   const streamCandidate = useMemo(() => {
-    if (search?.length) {
-      const withMal = search.find((s: any) => s.malId === data?.mal_id);
-      return withMal || search[0];
+    if (provider === "consumet") {
+      if (search?.length) {
+        const withMal = search.find((s: any) => s.malId === data?.mal_id);
+        return withMal || search[0];
+      }
+      return null;
     }
-    if (search9?.length) return search9[0];
+    if (provider === "other") {
+      if (search9?.length) return search9[0];
+      return null;
+    }
     return null;
-  }, [search, search9, data?.mal_id]);
+  }, [provider, search, search9, data?.mal_id]);
 
   const { data: streamInfo } = useQuery({
-    queryKey: ["stream-info", streamCandidate?.id, Boolean(search?.length)],
+    queryKey: ["stream-info", streamCandidate?.id, provider],
     queryFn: () => streamInfoByAnilist(String(streamCandidate!.id)),
-    enabled: !!streamCandidate?.id && Boolean(search?.length),
+    enabled: !!streamCandidate?.id && provider === "consumet",
   });
 
   const { data: nineInfo } = useQuery({
-    queryKey: ["stream9-info", streamCandidate?.id, Boolean(search9?.length)],
+    queryKey: ["stream9-info", streamCandidate?.id, provider],
     queryFn: () => nineInfoById(String(streamCandidate!.id)),
-    enabled: !!streamCandidate?.id && Boolean(search9?.length),
+    enabled: !!streamCandidate?.id && provider === "other",
   });
 
   
   const [filter, setFilter] = useState<"sub" | "dub">("sub");
   const episodes: StreamEpisode[] = useMemo(() => {
-    const base = streamInfo?.episodes?.length
-      ? streamInfo?.episodes
-      : nineInfo?.episodes || [];
+    const base = provider === "consumet" ? (streamInfo?.episodes || []) : (nineInfo?.episodes || []);
     return base.filter((e) => (filter === "dub" ? e.isDub : !e.isDub));
-  }, [streamInfo?.episodes, nineInfo?.episodes, filter]);
+  }, [provider, streamInfo?.episodes, nineInfo?.episodes, filter]);
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const currentEpisode = episodes[currentIndex];
 
   const { data: watch } = useQuery({
-    queryKey: ["watch", currentEpisode?.id, Boolean(streamInfo?.episodes?.length)],
+    queryKey: ["watch", currentEpisode?.id, provider],
     queryFn: async () => {
       if (!currentEpisode?.id) return { sources: [] };
-      if (streamInfo?.episodes?.length) {
+      if (provider === "consumet") {
         return streamWatchEpisode(currentEpisode.id).catch(() => ({ sources: [] }));
       }
       return nineWatchEpisode(currentEpisode.id).catch(() => ({ sources: [] }));
@@ -123,7 +131,7 @@ export default function Watch() {
 
   useEffect(() => {
     setCurrentIndex(0);
-  }, [filter, streamInfo?.id]);
+  }, [filter, provider, streamInfo?.id, nineInfo?.id]);
 
   if (!data)
     return (
@@ -178,6 +186,22 @@ export default function Watch() {
                   onClick={() => setFilter("dub")}
                 >
                   Dub
+                </Button>
+              </div>
+              <div className="inline-flex rounded border p-1">
+                <Button
+                  size="sm"
+                  variant={provider === "consumet" ? "secondary" : "ghost"}
+                  onClick={() => setProvider("consumet")}
+                >
+                  Consumet
+                </Button>
+                <Button
+                  size="sm"
+                  variant={provider === "other" ? "secondary" : "ghost"}
+                  onClick={() => setProvider("other")}
+                >
+                  Other
                 </Button>
               </div>
               <div className="ml-auto text-muted-foreground">
