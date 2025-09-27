@@ -65,7 +65,7 @@ export default function Watch() {
 
   const PROVIDERS = ["consumet", "zoro", "enime"] as const;
   type Provider = (typeof PROVIDERS)[number];
-  const [provider, setProvider] = useState<Provider>("consumet");
+  const [provider, setProvider] = useState<Provider>("enime");
 
   const { data: search } = useQuery({
     queryKey: ["stream-search", title],
