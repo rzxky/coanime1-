@@ -106,13 +106,13 @@ export const enimeSearch: RequestHandler = async (req, res) => {
 
 export const enimeInfo: RequestHandler = async (req, res) => {
   const id = String(req.params.id);
-  return proxyJson(`${ENIME}/info/${encodeURIComponent(id)}`, res);
+  return proxyJson(`${ENIME}/info?id=${encodeURIComponent(id)}`, res);
 };
 
 export const enimeWatch: RequestHandler = async (req, res) => {
   const episodeId = String(req.params.episodeId);
   return proxyJson(
-    `${ENIME}/watch/${encodeURIComponent(episodeId)}`,
+    `${ENIME}/watch?episodeId=${encodeURIComponent(episodeId)}`,
     res,
   );
 };
