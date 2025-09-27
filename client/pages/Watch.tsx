@@ -1,5 +1,5 @@
-import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { useParams } from "react-router-dom";
 import {
   fetchInfo,
   fetchRecommendations,
@@ -16,13 +16,17 @@ import {
   streamSearch,
   streamWatchEpisode,
   StreamEpisode,
-  gogoSearch,
-  gogoInfoById,
-  gogoWatchEpisode,
+  nineSearch,
+  nineInfoById,
+  nineWatchEpisode,
+  zoroSearch,
+  zoroInfoById,
+  zoroWatchEpisode,
+  enimeSearch,
+  enimeInfoById,
+  enimeWatchEpisode,
 } from "@/lib/streamApi";
 import { VideoPlayer } from "@/components/player/VideoPlayer";
-
-type ServerOption = "gogocdn" | "vidstreaming" | "streamsb";
 
 export default function Watch() {
   const { id } = useParams();
@@ -58,63 +62,102 @@ export default function Watch() {
 
   const title = data?.title || data?.titles?.[0]?.title;
 
+  const PROVIDERS = ["consumet", "zoro", "enime"] as const;
+  type Provider = (typeof PROVIDERS)[number];
+  const [provider, setProvider] = useState<Provider>("enime");
+
   const { data: search } = useQuery({
     queryKey: ["stream-search", title],
     queryFn: () => streamSearch(title || ""),
-    enabled: !!title,
+    enabled: !!title && provider === "consumet",
+  });
+
+  const { data: searchZ } = useQuery({
+    queryKey: ["streamz-search", title],
+    queryFn: () => zoroSearch(title || ""),
+    enabled: !!title && provider === "zoro",
+  });
+
+  const { data: searchE } = useQuery({
+    queryKey: ["streame-search", title],
+    queryFn: () => enimeSearch(title || ""),
+    enabled: !!title && provider === "enime",
   });
 
   const streamCandidate = useMemo(() => {
-    if (!search?.length) return null;
-    const withMal = search.find((s: any) => s.malId === data?.mal_id);
-    return withMal || search[0];
-  }, [search, data?.mal_id]);
+    if (provider === "consumet") {
+      if (search?.length) {
+        const withMal = search.find((s: any) => s.malId === data?.mal_id);
+        return withMal || search[0];
+      }
+      return null;
+    }
+    if (provider === "zoro") {
+      if (searchZ?.length) return searchZ[0];
+      return null;
+    }
+    if (provider === "enime") {
+      if (searchE?.length) return searchE[0];
+      return null;
+    }
+    return null;
+  }, [provider, search, searchZ, searchE, data?.mal_id]);
 
   const { data: streamInfo } = useQuery({
-    queryKey: ["stream-info", streamCandidate?.id],
+    queryKey: ["stream-info", streamCandidate?.id, provider],
     queryFn: () => streamInfoByAnilist(String(streamCandidate!.id)),
-    enabled: !!streamCandidate?.id,
+    enabled: !!streamCandidate?.id && provider === "consumet",
   });
 
-  // Fallback to Gogo if meta/anilist returns no episodes
-  const { data: gogoCandidates } = useQuery({
-    queryKey: ["gogo-search", title],
-    queryFn: () => gogoSearch(title || ""),
-    enabled: !!title,
+  const { data: zInfo } = useQuery({
+    queryKey: ["streamz-info", streamCandidate?.id, provider],
+    queryFn: () => zoroInfoById(String(streamCandidate!.id)),
+    enabled: !!streamCandidate?.id && provider === "zoro",
   });
-  const gogoFirst = useMemo(
-    () => (gogoCandidates && gogoCandidates[0]?.id ? gogoCandidates[0] : null),
-    [gogoCandidates],
-  );
-  const { data: gogoInfo } = useQuery({
-    queryKey: ["gogo-info", gogoFirst?.id],
-    queryFn: () => gogoInfoById(String(gogoFirst!.id)),
-    enabled: !!gogoFirst?.id && !streamInfo?.episodes?.length,
+
+  const { data: eInfo } = useQuery({
+    queryKey: ["streame-info", streamCandidate?.id, provider],
+    queryFn: () => enimeInfoById(String(streamCandidate!.id)),
+    enabled: !!streamCandidate?.id && provider === "enime",
   });
 
   const [filter, setFilter] = useState<"sub" | "dub">("sub");
   const episodes: StreamEpisode[] = useMemo(() => {
     const base =
-      (streamInfo?.episodes?.length
-        ? streamInfo?.episodes
-        : gogoInfo?.episodes) || [];
+      provider === "consumet"
+        ? streamInfo?.episodes || []
+        : provider === "zoro"
+          ? zInfo?.episodes || []
+          : eInfo?.episodes || [];
     return base.filter((e) => (filter === "dub" ? e.isDub : !e.isDub));
-  }, [streamInfo?.episodes, gogoInfo?.episodes, filter]);
+  }, [
+    provider,
+    streamInfo?.episodes,
+    zInfo?.episodes,
+    eInfo?.episodes,
+    filter,
+  ]);
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const currentEpisode = episodes[currentIndex];
 
-  const [server, setServer] = useState<ServerOption>("gogocdn");
   const { data: watch } = useQuery({
-    queryKey: ["watch", currentEpisode?.id, server],
+    queryKey: ["watch", currentEpisode?.id, provider],
     queryFn: async () => {
       if (!currentEpisode?.id) return { sources: [] };
-      // Prefer meta watch; fallback to gogo
-      const meta = await streamWatchEpisode(currentEpisode.id, server).catch(
-        () => ({ sources: [] }),
-      );
-      if (meta?.sources?.length) return meta;
-      return gogoWatchEpisode(currentEpisode.id, server);
+      if (provider === "consumet") {
+        return streamWatchEpisode(currentEpisode.id).catch(() => ({
+          sources: [],
+        }));
+      }
+      if (provider === "zoro") {
+        return zoroWatchEpisode(currentEpisode.id).catch(() => ({
+          sources: [],
+        }));
+      }
+      return enimeWatchEpisode(currentEpisode.id).catch(() => ({
+        sources: [],
+      }));
     },
     enabled: !!currentEpisode?.id,
   });
@@ -128,7 +171,7 @@ export default function Watch() {
 
   useEffect(() => {
     setCurrentIndex(0);
-  }, [filter, streamInfo?.id]);
+  }, [filter, provider, streamInfo?.id, zInfo?.id, eInfo?.id]);
 
   if (!data)
     return (
@@ -186,19 +229,27 @@ export default function Watch() {
                 </Button>
               </div>
               <div className="inline-flex rounded border p-1">
-                {(
-                  ["gogocdn", "vidstreaming", "streamsb"] as ServerOption[]
-                ).map((s) => (
-                  <Button
-                    key={s}
-                    size="sm"
-                    variant={server === s ? "secondary" : "ghost"}
-                    onClick={() => setServer(s)}
-                    className="capitalize"
-                  >
-                    {s}
-                  </Button>
-                ))}
+                <Button
+                  size="sm"
+                  variant={provider === "consumet" ? "secondary" : "ghost"}
+                  onClick={() => setProvider("consumet")}
+                >
+                  Consumet
+                </Button>
+                <Button
+                  size="sm"
+                  variant={provider === "zoro" ? "secondary" : "ghost"}
+                  onClick={() => setProvider("zoro")}
+                >
+                  Zoro
+                </Button>
+                <Button
+                  size="sm"
+                  variant={provider === "enime" ? "secondary" : "ghost"}
+                  onClick={() => setProvider("enime")}
+                >
+                  Enime
+                </Button>
               </div>
               <div className="ml-auto text-muted-foreground">
                 Episode {currentEpisode?.number ?? "—"} /{" "}

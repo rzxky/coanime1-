@@ -35,10 +35,109 @@ export async function streamSearch(q: string): Promise<StreamSearchResult[]> {
   return results as StreamSearchResult[];
 }
 
+// 9anime direct helpers
+export async function nineSearch(q: string) {
+  const j = await safeJson(`/api/stream9/search?q=${encodeURIComponent(q)}`);
+  return j?.results || j?.data || [];
+}
+export async function nineInfoById(id: string | number): Promise<StreamInfo> {
+  const j = await safeJson(`/api/stream9/info/${id}`);
+  const episodes: StreamEpisode[] = (j?.episodes || j?.results || []).map(
+    (e: any) => ({
+      id: e.id || e.episodeId || String(e.number),
+      number: e.number || e.episodeNumber || e.id,
+      title: e.title,
+      isDub: e.isDub || e.language === "dub",
+    }),
+  );
+  const hasDub = episodes.some((e) => e.isDub);
+  return {
+    id: j?.id ?? id,
+    title: j?.title,
+    malId: j?.malId,
+    episodes,
+    hasDub,
+  };
+}
+export async function nineWatchEpisode(episodeId: string) {
+  const j = await safeJson(
+    `/api/stream9/watch/${encodeURIComponent(episodeId)}`,
+  );
+  const sources = j?.sources || [];
+  const subtitles = j?.subtitles || [];
+  return { sources, subtitles };
+}
+
+// Zoro direct helpers
+export async function zoroSearch(q: string) {
+  const j = await safeJson(`/api/streamz/search?q=${encodeURIComponent(q)}`);
+  return j?.results || j?.data || [];
+}
+export async function zoroInfoById(id: string | number): Promise<StreamInfo> {
+  const j = await safeJson(`/api/streamz/info/${id}`);
+  const episodes: StreamEpisode[] = (j?.episodes || j?.results || []).map(
+    (e: any) => ({
+      id: e.id || e.episodeId || String(e.number),
+      number: e.number || e.episodeNumber || e.id,
+      title: e.title,
+      isDub: e.isDub || e.language === "dub",
+    }),
+  );
+  const hasDub = episodes.some((e) => e.isDub);
+  return {
+    id: j?.id ?? id,
+    title: j?.title,
+    malId: j?.malId,
+    episodes,
+    hasDub,
+  };
+}
+export async function zoroWatchEpisode(episodeId: string) {
+  const j = await safeJson(
+    `/api/streamz/watch/${encodeURIComponent(episodeId)}`,
+  );
+  const sources = j?.sources || [];
+  const subtitles = j?.subtitles || [];
+  return { sources, subtitles };
+}
+
+// Enime direct helpers
+export async function enimeSearch(q: string) {
+  const j = await safeJson(`/api/streame/search?q=${encodeURIComponent(q)}`);
+  return j?.results || j?.data || [];
+}
+export async function enimeInfoById(id: string | number): Promise<StreamInfo> {
+  const j = await safeJson(`/api/streame/info/${id}`);
+  const episodes: StreamEpisode[] = (j?.episodes || j?.results || []).map(
+    (e: any) => ({
+      id: e.id || e.episodeId || String(e.number),
+      number: e.number || e.episodeNumber || e.id,
+      title: e.title,
+      isDub: e.isDub || e.language === "dub",
+    }),
+  );
+  const hasDub = episodes.some((e) => e.isDub);
+  return {
+    id: j?.id ?? id,
+    title: j?.title,
+    malId: j?.malId,
+    episodes,
+    hasDub,
+  };
+}
+export async function enimeWatchEpisode(episodeId: string) {
+  const j = await safeJson(
+    `/api/streame/watch/${encodeURIComponent(episodeId)}`,
+  );
+  const sources = j?.sources || [];
+  const subtitles = j?.subtitles || [];
+  return { sources, subtitles };
+}
+
 export async function streamInfoByAnilist(
   id: string | number,
 ): Promise<StreamInfo> {
-  const j = await safeJson(`/api/stream/info/${id}?provider=gogoanime`);
+  const j = await safeJson(`/api/stream/info/${id}?provider=9anime`);
   const episodes: StreamEpisode[] = (j?.episodes || j?.results || []).map(
     (e: any) => ({
       id: e.id || e.episodeId || String(e.number),
@@ -57,42 +156,14 @@ export async function streamInfoByAnilist(
   } as StreamInfo;
 }
 
-export async function streamWatchEpisode(
-  episodeId: string,
-  server = "gogocdn",
-): Promise<{
+export async function streamWatchEpisode(episodeId: string): Promise<{
   sources: { url: string; quality?: string }[];
   subtitles?: any[];
 }> {
   const j = await safeJson(
-    `/api/stream/watch/${encodeURIComponent(episodeId)}?server=${server}&provider=gogoanime`,
+    `/api/stream/watch/${encodeURIComponent(episodeId)}?provider=9anime`,
   );
   const sources = j?.sources || [];
   const subtitles = j?.subtitles || [];
   return { sources, subtitles };
-}
-
-// Gogo direct fallback
-export async function gogoSearch(q: string) {
-  const j = await safeJson(`/api/gogo/search?q=${encodeURIComponent(q)}`);
-  return j?.results || [];
-}
-export async function gogoInfoById(id: string) {
-  const j = await safeJson(`/api/gogo/info/${id}`);
-  const episodes: StreamEpisode[] = (j?.episodes || []).map((e: any) => ({
-    id: e.id || e.episodeId,
-    number: e.number || e.episode,
-    title: e.title,
-    isDub: Boolean(
-      e.isDub || (e.id && String(e.id).toLowerCase().includes("dub")),
-    ),
-  }));
-  const hasDub = episodes.some((e) => e.isDub);
-  return { id: j?.id || id, title: j?.title, episodes, hasDub } as StreamInfo;
-}
-export async function gogoWatchEpisode(episodeId: string, server = "gogocdn") {
-  const j = await safeJson(
-    `/api/gogo/watch/${encodeURIComponent(episodeId)}?server=${server}`,
-  );
-  return { sources: j?.sources || [], subtitles: j?.subtitles || [] };
 }
