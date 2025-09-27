@@ -23,6 +23,12 @@ import {
   nineSearch,
   nineInfo,
   nineWatch,
+  zoroSearch,
+  zoroInfo,
+  zoroWatch,
+  enimeSearch,
+  enimeInfo,
+  enimeWatch,
 } from "./routes/stream";
 
 export function createServer() {
@@ -65,6 +71,16 @@ export function createServer() {
   app.get("/api/stream9/search", nineSearch);
   app.get("/api/stream9/info/:id", nineInfo);
   app.get("/api/stream9/watch/:episodeId", nineWatch);
+
+  // Zoro direct
+  app.get("/api/streamz/search", zoroSearch);
+  app.get("/api/streamz/info/:id", zoroInfo);
+  app.get("/api/streamz/watch/:episodeId", zoroWatch);
+
+  // Enime direct
+  app.get("/api/streame/search", enimeSearch);
+  app.get("/api/streame/info/:id", enimeInfo);
+  app.get("/api/streame/watch/:episodeId", enimeWatch);
 
   return app;
 }

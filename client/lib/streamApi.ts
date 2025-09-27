@@ -62,6 +62,60 @@ export async function nineWatchEpisode(episodeId: string) {
   return { sources, subtitles };
 }
 
+// Zoro direct helpers
+export async function zoroSearch(q: string) {
+  const j = await safeJson(`/api/streamz/search?q=${encodeURIComponent(q)}`);
+  return j?.results || j?.data || [];
+}
+export async function zoroInfoById(id: string | number): Promise<StreamInfo> {
+  const j = await safeJson(`/api/streamz/info/${id}`);
+  const episodes: StreamEpisode[] = (j?.episodes || j?.results || []).map(
+    (e: any) => ({
+      id: e.id || e.episodeId || String(e.number),
+      number: e.number || e.episodeNumber || e.id,
+      title: e.title,
+      isDub: e.isDub || e.language === "dub",
+    }),
+  );
+  const hasDub = episodes.some((e) => e.isDub);
+  return { id: j?.id ?? id, title: j?.title, malId: j?.malId, episodes, hasDub };
+}
+export async function zoroWatchEpisode(episodeId: string) {
+  const j = await safeJson(
+    `/api/streamz/watch/${encodeURIComponent(episodeId)}`,
+  );
+  const sources = j?.sources || [];
+  const subtitles = j?.subtitles || [];
+  return { sources, subtitles };
+}
+
+// Enime direct helpers
+export async function enimeSearch(q: string) {
+  const j = await safeJson(`/api/streame/search?q=${encodeURIComponent(q)}`);
+  return j?.results || j?.data || [];
+}
+export async function enimeInfoById(id: string | number): Promise<StreamInfo> {
+  const j = await safeJson(`/api/streame/info/${id}`);
+  const episodes: StreamEpisode[] = (j?.episodes || j?.results || []).map(
+    (e: any) => ({
+      id: e.id || e.episodeId || String(e.number),
+      number: e.number || e.episodeNumber || e.id,
+      title: e.title,
+      isDub: e.isDub || e.language === "dub",
+    }),
+  );
+  const hasDub = episodes.some((e) => e.isDub);
+  return { id: j?.id ?? id, title: j?.title, malId: j?.malId, episodes, hasDub };
+}
+export async function enimeWatchEpisode(episodeId: string) {
+  const j = await safeJson(
+    `/api/streame/watch/${encodeURIComponent(episodeId)}`,
+  );
+  const sources = j?.sources || [];
+  const subtitles = j?.subtitles || [];
+  return { sources, subtitles };
+}
+
 export async function streamInfoByAnilist(
   id: string | number,
 ): Promise<StreamInfo> {

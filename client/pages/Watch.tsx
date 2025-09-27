@@ -57,7 +57,7 @@ export default function Watch() {
 
   const title = data?.title || data?.titles?.[0]?.title;
 
-  const PROVIDERS = ["consumet", "other"] as const;
+  const PROVIDERS = ["consumet", "zoro", "enime"] as const;
   type Provider = (typeof PROVIDERS)[number];
   const [provider, setProvider] = useState<Provider>("consumet");
 
@@ -67,10 +67,16 @@ export default function Watch() {
     enabled: !!title && provider === "consumet",
   });
 
-  const { data: search9 } = useQuery({
-    queryKey: ["stream9-search", title],
-    queryFn: () => nineSearch(title || ""),
-    enabled: !!title && provider === "other",
+  const { data: searchZ } = useQuery({
+    queryKey: ["streamz-search", title],
+    queryFn: () => zoroSearch(title || ""),
+    enabled: !!title && provider === "zoro",
+  });
+
+  const { data: searchE } = useQuery({
+    queryKey: ["streame-search", title],
+    queryFn: () => enimeSearch(title || ""),
+    enabled: !!title && provider === "enime",
   });
 
   const streamCandidate = useMemo(() => {
@@ -81,12 +87,16 @@ export default function Watch() {
       }
       return null;
     }
-    if (provider === "other") {
-      if (search9?.length) return search9[0];
+    if (provider === "zoro") {
+      if (searchZ?.length) return searchZ[0];
+      return null;
+    }
+    if (provider === "enime") {
+      if (searchE?.length) return searchE[0];
       return null;
     }
     return null;
-  }, [provider, search, search9, data?.mal_id]);
+  }, [provider, search, searchZ, searchE, data?.mal_id]);
 
   const { data: streamInfo } = useQuery({
     queryKey: ["stream-info", streamCandidate?.id, provider],
@@ -94,18 +104,28 @@ export default function Watch() {
     enabled: !!streamCandidate?.id && provider === "consumet",
   });
 
-  const { data: nineInfo } = useQuery({
-    queryKey: ["stream9-info", streamCandidate?.id, provider],
-    queryFn: () => nineInfoById(String(streamCandidate!.id)),
-    enabled: !!streamCandidate?.id && provider === "other",
+  const { data: zInfo } = useQuery({
+    queryKey: ["streamz-info", streamCandidate?.id, provider],
+    queryFn: () => zoroInfoById(String(streamCandidate!.id)),
+    enabled: !!streamCandidate?.id && provider === "zoro",
+  });
+
+  const { data: eInfo } = useQuery({
+    queryKey: ["streame-info", streamCandidate?.id, provider],
+    queryFn: () => enimeInfoById(String(streamCandidate!.id)),
+    enabled: !!streamCandidate?.id && provider === "enime",
   });
 
   
   const [filter, setFilter] = useState<"sub" | "dub">("sub");
   const episodes: StreamEpisode[] = useMemo(() => {
-    const base = provider === "consumet" ? (streamInfo?.episodes || []) : (nineInfo?.episodes || []);
+    const base = provider === "consumet"
+      ? (streamInfo?.episodes || [])
+      : provider === "zoro"
+        ? (zInfo?.episodes || [])
+        : (eInfo?.episodes || []);
     return base.filter((e) => (filter === "dub" ? e.isDub : !e.isDub));
-  }, [provider, streamInfo?.episodes, nineInfo?.episodes, filter]);
+  }, [provider, streamInfo?.episodes, zInfo?.episodes, eInfo?.episodes, filter]);
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const currentEpisode = episodes[currentIndex];
@@ -117,7 +137,10 @@ export default function Watch() {
       if (provider === "consumet") {
         return streamWatchEpisode(currentEpisode.id).catch(() => ({ sources: [] }));
       }
-      return nineWatchEpisode(currentEpisode.id).catch(() => ({ sources: [] }));
+      if (provider === "zoro") {
+        return zoroWatchEpisode(currentEpisode.id).catch(() => ({ sources: [] }));
+      }
+      return enimeWatchEpisode(currentEpisode.id).catch(() => ({ sources: [] }));
     },
     enabled: !!currentEpisode?.id,
   });
@@ -131,7 +154,7 @@ export default function Watch() {
 
   useEffect(() => {
     setCurrentIndex(0);
-  }, [filter, provider, streamInfo?.id, nineInfo?.id]);
+  }, [filter, provider, streamInfo?.id, zInfo?.id, eInfo?.id]);
 
   if (!data)
     return (
@@ -198,10 +221,17 @@ export default function Watch() {
                 </Button>
                 <Button
                   size="sm"
-                  variant={provider === "other" ? "secondary" : "ghost"}
-                  onClick={() => setProvider("other")}
+                  variant={provider === "zoro" ? "secondary" : "ghost"}
+                  onClick={() => setProvider("zoro")}
                 >
-                  Other
+                  Zoro
+                </Button>
+                <Button
+                  size="sm"
+                  variant={provider === "enime" ? "secondary" : "ghost"}
+                  onClick={() => setProvider("enime")}
+                >
+                  Enime
                 </Button>
               </div>
               <div className="ml-auto text-muted-foreground">
