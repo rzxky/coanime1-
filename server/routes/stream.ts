@@ -31,10 +31,7 @@ export const streamInfo: RequestHandler = async (req, res) => {
 export const streamWatch: RequestHandler = async (req, res) => {
   const episodeId = req.params.episodeId;
   const provider = String(req.query.provider || "9anime");
-  return proxyJson(
-    `${BASE}/watch/${episodeId}?provider=${provider}`,
-    res,
-  );
+  return proxyJson(`${BASE}/watch/${episodeId}?provider=${provider}`, res);
 };
 
 // Gogoanime direct (fallback)

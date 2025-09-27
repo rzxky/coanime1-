@@ -51,7 +51,13 @@ export async function nineInfoById(id: string | number): Promise<StreamInfo> {
     }),
   );
   const hasDub = episodes.some((e) => e.isDub);
-  return { id: j?.id ?? id, title: j?.title, malId: j?.malId, episodes, hasDub };
+  return {
+    id: j?.id ?? id,
+    title: j?.title,
+    malId: j?.malId,
+    episodes,
+    hasDub,
+  };
 }
 export async function nineWatchEpisode(episodeId: string) {
   const j = await safeJson(
@@ -78,7 +84,13 @@ export async function zoroInfoById(id: string | number): Promise<StreamInfo> {
     }),
   );
   const hasDub = episodes.some((e) => e.isDub);
-  return { id: j?.id ?? id, title: j?.title, malId: j?.malId, episodes, hasDub };
+  return {
+    id: j?.id ?? id,
+    title: j?.title,
+    malId: j?.malId,
+    episodes,
+    hasDub,
+  };
 }
 export async function zoroWatchEpisode(episodeId: string) {
   const j = await safeJson(
@@ -105,7 +117,13 @@ export async function enimeInfoById(id: string | number): Promise<StreamInfo> {
     }),
   );
   const hasDub = episodes.some((e) => e.isDub);
-  return { id: j?.id ?? id, title: j?.title, malId: j?.malId, episodes, hasDub };
+  return {
+    id: j?.id ?? id,
+    title: j?.title,
+    malId: j?.malId,
+    episodes,
+    hasDub,
+  };
 }
 export async function enimeWatchEpisode(episodeId: string) {
   const j = await safeJson(
@@ -138,9 +156,7 @@ export async function streamInfoByAnilist(
   } as StreamInfo;
 }
 
-export async function streamWatchEpisode(
-  episodeId: string,
-): Promise<{
+export async function streamWatchEpisode(episodeId: string): Promise<{
   sources: { url: string; quality?: string }[];
   subtitles?: any[];
 }> {

@@ -28,7 +28,6 @@ import {
 } from "@/lib/streamApi";
 import { VideoPlayer } from "@/components/player/VideoPlayer";
 
-
 export default function Watch() {
   const { id } = useParams();
   const { data } = useQuery({
@@ -122,16 +121,22 @@ export default function Watch() {
     enabled: !!streamCandidate?.id && provider === "enime",
   });
 
-  
   const [filter, setFilter] = useState<"sub" | "dub">("sub");
   const episodes: StreamEpisode[] = useMemo(() => {
-    const base = provider === "consumet"
-      ? (streamInfo?.episodes || [])
-      : provider === "zoro"
-        ? (zInfo?.episodes || [])
-        : (eInfo?.episodes || []);
+    const base =
+      provider === "consumet"
+        ? streamInfo?.episodes || []
+        : provider === "zoro"
+          ? zInfo?.episodes || []
+          : eInfo?.episodes || [];
     return base.filter((e) => (filter === "dub" ? e.isDub : !e.isDub));
-  }, [provider, streamInfo?.episodes, zInfo?.episodes, eInfo?.episodes, filter]);
+  }, [
+    provider,
+    streamInfo?.episodes,
+    zInfo?.episodes,
+    eInfo?.episodes,
+    filter,
+  ]);
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const currentEpisode = episodes[currentIndex];
@@ -141,12 +146,18 @@ export default function Watch() {
     queryFn: async () => {
       if (!currentEpisode?.id) return { sources: [] };
       if (provider === "consumet") {
-        return streamWatchEpisode(currentEpisode.id).catch(() => ({ sources: [] }));
+        return streamWatchEpisode(currentEpisode.id).catch(() => ({
+          sources: [],
+        }));
       }
       if (provider === "zoro") {
-        return zoroWatchEpisode(currentEpisode.id).catch(() => ({ sources: [] }));
+        return zoroWatchEpisode(currentEpisode.id).catch(() => ({
+          sources: [],
+        }));
       }
-      return enimeWatchEpisode(currentEpisode.id).catch(() => ({ sources: [] }));
+      return enimeWatchEpisode(currentEpisode.id).catch(() => ({
+        sources: [],
+      }));
     },
     enabled: !!currentEpisode?.id,
   });
