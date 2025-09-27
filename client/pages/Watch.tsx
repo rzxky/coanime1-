@@ -19,6 +19,12 @@ import {
   nineSearch,
   nineInfoById,
   nineWatchEpisode,
+  zoroSearch,
+  zoroInfoById,
+  zoroWatchEpisode,
+  enimeSearch,
+  enimeInfoById,
+  enimeWatchEpisode,
 } from "@/lib/streamApi";
 import { VideoPlayer } from "@/components/player/VideoPlayer";
 
